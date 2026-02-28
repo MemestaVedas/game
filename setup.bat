@@ -3,35 +3,46 @@ echo Setting up Hollow Knight PvP Clone...
 echo.
 
 REM Check if SFML is already present
-if exist "lib\SFML-2.6.1" (
+if exist "lib\SFML-2.6.1\include\SFML\Graphics.hpp" (
     echo SFML already installed.
     goto :build
 )
 
-REM Download SFML
-echo Downloading SFML 2.6.1...
-powershell -Command "Invoke-WebRequest -Uri 'https://github.com/SFML/SFML/releases/download/2.6.1/SFML-2.6.1-windows-gcc-64-bit.zip' -OutFile 'lib\sfml.zip' -UseBasicParsing"
-
-if errorlevel 1 (
-    echo Failed to download SFML automatically.
-    echo.
-    echo Please manually download SFML 2.6.1:
-    echo 1. Go to https://www.sfml-dev.org/download/sfml/2.6.1/
-    echo 2. Download "GCC 64-bit" version
-    echo 3. Extract to lib\SFML-2.6.1\
-    echo.
-    pause
-    exit /b 1
+REM Check for SFML in environment variable
+if defined SFML_ROOT (
+    if exist "%SFML_ROOT%\include\SFML\Graphics.hpp" (
+        echo SFML found at SFML_ROOT: %SFML_ROOT%
+        goto :build
+    )
 )
 
-REM Extract SFML
-echo Extracting SFML...
-powershell -Command "Expand-Archive -Path 'lib\sfml.zip' -DestinationPath 'lib' -Force"
+echo.
+echo ==========================================
+echo SFML NOT FOUND - MANUAL SETUP REQUIRED
+echo ==========================================
+echo.
+echo Please download and install SFML 2.6.1:
+echo.
+echo Option 1 - Manual Download:
+echo   1. Go to: https://www.sfml-dev.org/download/sfml/2.6.1/
+echo   2. Download: "GCC 64-bit" version (for MinGW)
+echo              OR "Visual C++ 17 (2022) - 64-bit" (for Visual Studio)
+echo   3. Extract to: %CD%\lib\SFML-2.6.1\
+echo.
+echo Option 2 - Using vcpkg:
+echo   vcpkg install sfml:x64-windows
+echo.
+echo Option 3 - Set Environment Variable:
+echo   Set SFML_ROOT to your SFML installation path
+echo.
+echo ==========================================
+echo.
 
-REM Clean up
-del lib\sfml.zip
+REM Try to open browser for download
+start https://www.sfml-dev.org/download/sfml/2.6.1/
 
-echo SFML installed successfully!
+pause
+exit /b 1
 
 :build
 echo.

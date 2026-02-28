@@ -4,38 +4,53 @@ project(HollowKnightPvP VERSION 1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Set SFML path - user should set this to their SFML installation
-if(NOT DEFINED SFML_ROOT)
-    set(SFML_ROOT "${CMAKE_SOURCE_DIR}/lib/SFML-2.6.1")
-endif()
-
-# Find SFML
-set(CMAKE_PREFIX_PATH ${SFML_ROOT})
-find_package(SFML 2.5 COMPONENTS graphics window system QUIET)
-
 # Include directories
 include_directories(include)
 include_directories(lib/websocketpp)
 include_directories(lib/json/include)
 
-# If SFML not found, provide instructions
+# SFML Configuration
+# Option 1: Set SFML_ROOT environment variable or CMake variable
+# Option 2: Place SFML in lib/SFML-2.6.1
+# Option 3: Use vcpkg (it will find SFML automatically)
+
+if(NOT DEFINED SFML_ROOT)
+    # Check common locations
+    if(EXISTS "${CMAKE_SOURCE_DIR}/lib/SFML-2.6.1/include/SFML/Graphics.hpp")
+        set(SFML_ROOT "${CMAKE_SOURCE_DIR}/lib/SFML-2.6.1")
+    elseif(EXISTS "$ENV{SFML_ROOT}/include/SFML/Graphics.hpp")
+        set(SFML_ROOT "$ENV{SFML_ROOT}")
+    endif()
+endif()
+
+if(SFML_ROOT)
+    message(STATUS "SFML_ROOT: ${SFML_ROOT}")
+    set(CMAKE_PREFIX_PATH ${SFML_ROOT})
+endif()
+
+# Try to find SFML
+find_package(SFML 2.5 COMPONENTS graphics window system QUIET)
+
+# If not found via find_package, try manual configuration
 if(NOT SFML_FOUND)
-    message(STATUS "SFML not found. Looking in ${SFML_ROOT}")
-    # Try to find SFML manually in lib folder
-    if(EXISTS "${SFML_ROOT}/include/SFML/Graphics.hpp")
-        message(STATUS "Found SFML in lib folder")
+    if(SFML_ROOT AND EXISTS "${SFML_ROOT}/include/SFML/Graphics.hpp")
+        message(STATUS "Configuring SFML manually from ${SFML_ROOT}")
         include_directories("${SFML_ROOT}/include")
         link_directories("${SFML_ROOT}/lib")
         set(SFML_LIBRARIES sfml-graphics sfml-window sfml-system)
-    else()
-        message(FATAL_ERROR "SFML not found! Please:\n"
-            "1. Download SFML 2.6.1 from https://www.sfml-dev.org/download.php\n"
-            "2. Extract to ${CMAKE_SOURCE_DIR}/lib/SFML-2.6.1\n"
-            "3. Or set SFML_ROOT to your SFML installation path")
+        set(SFML_FOUND TRUE)
     endif()
-else()
-    set(SFML_LIBRARIES sfml-graphics sfml-window sfml-system)
 endif()
+
+if(NOT SFML_FOUND)
+    message(FATAL_ERROR "SFML not found! Please install SFML:\n"
+        "Option 1: Download from https://www.sfml-dev.org/download/sfml/2.6.1/\n"
+        "         Extract to ${CMAKE_SOURCE_DIR}/lib/SFML-2.6.1\n"
+        "Option 2: Set SFML_ROOT environment variable to your SFML path\n"
+        "Option 3: Install via vcpkg: vcpkg install sfml:x64-windows")
+endif()
+
+set(SFML_LIBRARIES sfml-graphics sfml-window sfml-system)
 
 # Source files
 file(GLOB_RECURSE SOURCES src/*.cpp)
