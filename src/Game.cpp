@@ -11,18 +11,26 @@ Game::Game()
     // Seed random for AI
     srand(static_cast<unsigned>(time(nullptr)));
     
-    // Setup arena
+    // Setup arena with gradient effect
     ground.setSize(sf::Vector2f(ARENA_WIDTH, 100.0f));
-    ground.setFillColor(sf::Color(50, 50, 50));
+    ground.setFillColor(sf::Color(40, 40, 50));
     ground.setPosition(0, GROUND_Y);
     
+    // Ground detail (lighter strip at top)
+    groundDetail.setSize(sf::Vector2f(ARENA_WIDTH, 5.0f));
+    groundDetail.setFillColor(sf::Color(80, 80, 90));
+    groundDetail.setPosition(0, GROUND_Y);
+    
     leftWall.setSize(sf::Vector2f(50.0f, ARENA_HEIGHT));
-    leftWall.setFillColor(sf::Color(30, 30, 30));
+    leftWall.setFillColor(sf::Color(25, 25, 30));
     leftWall.setPosition(-50.0f, 0);
     
     rightWall.setSize(sf::Vector2f(50.0f, ARENA_HEIGHT));
-    rightWall.setFillColor(sf::Color(30, 30, 30));
+    rightWall.setFillColor(sf::Color(25, 25, 30));
     rightWall.setPosition(ARENA_WIDTH, 0);
+    
+    // Store original view center for screen shake
+    originalViewCenter = gameView.getCenter();
     
     // Try to load font (will use default if not available)
     if (!font.loadFromFile("assets/arial.ttf")) {
@@ -92,6 +100,23 @@ void Game::processEvents() {
 }
 
 void Game::update(float deltaTime) {
+    // Update particles
+    particleSystem.update(deltaTime);
+    
+    // Update screen shake
+    if (screenShakeTimer > 0.0f) {
+        screenShakeTimer -= deltaTime;
+        float shakeX = ((rand() % 100) - 50) / 50.0f * screenShakeIntensity;
+        float shakeY = ((rand() % 100) - 50) / 50.0f * screenShakeIntensity;
+        gameView.setCenter(originalViewCenter + sf::Vector2f(shakeX, shakeY));
+        window.setView(gameView);
+        
+        if (screenShakeTimer <= 0.0f) {
+            gameView.setCenter(originalViewCenter);
+            window.setView(gameView);
+        }
+    }
+    
     // Update players
     player->update(deltaTime);
     enemy->update(deltaTime);
@@ -141,6 +166,9 @@ void Game::checkCombat() {
         
         if (attackBox.intersects(enemyBox) && !enemy->isInvulnerable()) {
             enemy->takeDamage(10);
+            // Screen shake on hit
+            screenShakeTimer = 0.15f;
+            screenShakeIntensity = 5.0f;
         }
     }
     
@@ -151,6 +179,9 @@ void Game::checkCombat() {
         
         if (attackBox.intersects(playerBox) && !player->isInvulnerable()) {
             player->takeDamage(10);
+            // Screen shake on hit
+            screenShakeTimer = 0.15f;
+            screenShakeIntensity = 5.0f;
         }
     }
 }
@@ -158,21 +189,35 @@ void Game::checkCombat() {
 void Game::resetGame() {
     // Create player on left side
     player = std::make_unique<HumanPlayer>(sf::Color(100, 150, 255), sf::Vector2f(300.0f, GROUND_Y));
+    player->particles = &particleSystem;
     
     // Create enemy on right side
     enemy = std::make_unique<AIPlayer>(sf::Color(255, 80, 80), sf::Vector2f(900.0f, GROUND_Y), player.get());
+    enemy->particles = &particleSystem;
+    
+    // Clear particles
+    particleSystem.clear();
+    
+    // Reset screen shake
+    screenShakeTimer = 0.0f;
+    gameView.setCenter(originalViewCenter);
+    window.setView(gameView);
     
     gameOver = false;
     playerWon = false;
 }
 
 void Game::render() {
-    window.clear(sf::Color(20, 20, 30));
+    window.clear(sf::Color(15, 15, 25));
     
     // Draw arena
     window.draw(ground);
+    window.draw(groundDetail);
     window.draw(leftWall);
     window.draw(rightWall);
+    
+    // Draw particles (behind players)
+    particleSystem.draw(window);
     
     // Draw players
     window.draw(*player);
@@ -185,47 +230,102 @@ void Game::render() {
 }
 
 void Game::drawUI() {
-    // Health bars
-    float barWidth = 200.0f;
-    float barHeight = 20.0f;
+    // Health bars with improved visuals
+    float barWidth = 250.0f;
+    float barHeight = 25.0f;
     
-    // Player health bar (top left)
+    // Player health bar (top left) with border
+    sf::RectangleShape playerBorder(sf::Vector2f(barWidth + 4, barHeight + 4));
+    playerBorder.setFillColor(sf::Color(30, 30, 30));
+    playerBorder.setPosition(8, 8);
+    window.draw(playerBorder);
+    
     sf::RectangleShape playerHealthBg(sf::Vector2f(barWidth, barHeight));
-    playerHealthBg.setFillColor(sf::Color(50, 50, 50));
+    playerHealthBg.setFillColor(sf::Color(60, 60, 60));
     playerHealthBg.setPosition(10, 10);
     window.draw(playerHealthBg);
     
-    sf::RectangleShape playerHealthBar(sf::Vector2f(barWidth * (player->getHealth() / 100.0f), barHeight));
-    playerHealthBar.setFillColor(sf::Color(100, 200, 100));
+    float playerHealthPercent = player->getHealth() / 100.0f;
+    sf::RectangleShape playerHealthBar(sf::Vector2f(barWidth * playerHealthPercent, barHeight));
+    // Gradient color based on health
+    if (playerHealthPercent > 0.6f) {
+        playerHealthBar.setFillColor(sf::Color(80, 200, 120));
+    } else if (playerHealthPercent > 0.3f) {
+        playerHealthBar.setFillColor(sf::Color(220, 200, 80));
+    } else {
+        playerHealthBar.setFillColor(sf::Color(220, 80, 80));
+    }
     playerHealthBar.setPosition(10, 10);
     window.draw(playerHealthBar);
     
     // Enemy health bar (top right)
+    sf::RectangleShape enemyBorder(sf::Vector2f(barWidth + 4, barHeight + 4));
+    enemyBorder.setFillColor(sf::Color(30, 30, 30));
+    enemyBorder.setPosition(ARENA_WIDTH - barWidth - 12, 8);
+    window.draw(enemyBorder);
+    
     sf::RectangleShape enemyHealthBg(sf::Vector2f(barWidth, barHeight));
-    enemyHealthBg.setFillColor(sf::Color(50, 50, 50));
+    enemyHealthBg.setFillColor(sf::Color(60, 60, 60));
     enemyHealthBg.setPosition(ARENA_WIDTH - barWidth - 10, 10);
     window.draw(enemyHealthBg);
     
-    sf::RectangleShape enemyHealthBar(sf::Vector2f(barWidth * (enemy->getHealth() / 100.0f), barHeight));
-    enemyHealthBar.setFillColor(sf::Color(200, 100, 100));
+    float enemyHealthPercent = enemy->getHealth() / 100.0f;
+    sf::RectangleShape enemyHealthBar(sf::Vector2f(barWidth * enemyHealthPercent, barHeight));
+    if (enemyHealthPercent > 0.6f) {
+        enemyHealthBar.setFillColor(sf::Color(220, 100, 100));
+    } else if (enemyHealthPercent > 0.3f) {
+        enemyHealthBar.setFillColor(sf::Color(220, 150, 80));
+    } else {
+        enemyHealthBar.setFillColor(sf::Color(150, 50, 50));
+    }
     enemyHealthBar.setPosition(ARENA_WIDTH - barWidth - 10, 10);
     window.draw(enemyHealthBar);
     
-    // Controls hint
+    // Player labels
+    sf::Text playerLabel;
+    playerLabel.setFont(font);
+    playerLabel.setCharacterSize(18);
+    playerLabel.setFillColor(sf::Color(150, 200, 255));
+    playerLabel.setString("PLAYER");
+    playerLabel.setPosition(10, 38);
+    window.draw(playerLabel);
+    
+    sf::Text enemyLabel;
+    enemyLabel.setFont(font);
+    enemyLabel.setCharacterSize(18);
+    enemyLabel.setFillColor(sf::Color(255, 150, 150));
+    enemyLabel.setString("ENEMY");
+    enemyLabel.setPosition(ARENA_WIDTH - 80, 38);
+    window.draw(enemyLabel);
+    
+    // Controls hint with background
+    sf::RectangleShape controlsBg(sf::Vector2f(700, 30));
+    controlsBg.setFillColor(sf::Color(0, 0, 0, 150));
+    controlsBg.setPosition(10, ARENA_HEIGHT - 40);
+    window.draw(controlsBg);
+    
     sf::Text controlsText;
     controlsText.setFont(font);
     controlsText.setCharacterSize(16);
-    controlsText.setFillColor(sf::Color(150, 150, 150));
-    controlsText.setString("A/D: Move | Space: Jump | Shift: Dash | LMB: Attack | ESC: Quit");
-    controlsText.setPosition(10, ARENA_HEIGHT - 30);
+    controlsText.setFillColor(sf::Color(200, 200, 200));
+    controlsText.setString("A/D: Move | Space: Jump | Shift: Dash | LMB: Attack | ESC: Quit | R: Restart");
+    controlsText.setPosition(20, ARENA_HEIGHT - 35);
     window.draw(controlsText);
     
     // Game over screen
     if (gameOver) {
         // Dark overlay
         sf::RectangleShape overlay(sf::Vector2f(ARENA_WIDTH, ARENA_HEIGHT));
-        overlay.setFillColor(sf::Color(0, 0, 0, 150));
+        overlay.setFillColor(sf::Color(0, 0, 0, 180));
         window.draw(overlay);
+        
+        // Game over background
+        sf::RectangleShape textBg(sf::Vector2f(500, 200));
+        textBg.setFillColor(sf::Color(30, 30, 40, 230));
+        textBg.setOutlineColor(sf::Color(100, 100, 120));
+        textBg.setOutlineThickness(3);
+        textBg.setPosition(350, 200);
+        window.draw(textBg);
         
         window.draw(gameOverText);
         window.draw(restartText);

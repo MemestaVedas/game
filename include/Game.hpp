@@ -5,6 +5,7 @@
 #include "Player.hpp"
 #include "HumanPlayer.hpp"
 #include "AIPlayer.hpp"
+#include "ParticleSystem.hpp"
 
 class Game {
 public:
@@ -39,10 +40,19 @@ private:
     sf::Text gameOverText;
     sf::Text restartText;
     
+    // Particle system
+    ParticleSystem particleSystem;
+    
     // Arena
     sf::RectangleShape ground;
+    sf::RectangleShape groundDetail;
     sf::RectangleShape leftWall;
     sf::RectangleShape rightWall;
+    
+    // Screen shake
+    float screenShakeTimer = 0.0f;
+    float screenShakeIntensity = 0.0f;
+    sf::Vector2f originalViewCenter;
     
     // Constants
     const float ARENA_WIDTH = 1200.0f;

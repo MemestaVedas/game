@@ -2,6 +2,7 @@
 
 #include <SFML/Graphics.hpp>
 #include <memory>
+#include "ParticleSystem.hpp"
 
 enum class PlayerState {
     IDLE,
@@ -61,6 +62,9 @@ protected:
     // Visual representation
     sf::RectangleShape shape;
     sf::RectangleShape attackVisual;
+    sf::CircleShape eye;  // Direction indicator
+    sf::RectangleShape healthBar;
+    sf::RectangleShape healthBarBg;
     
     // Physics
     sf::Vector2f velocity;
@@ -92,4 +96,12 @@ protected:
     
     // Ground level (for simple platform)
     float groundY = 500.0f;
+    
+    // Visual effects
+    bool wasGrounded = true;
+    bool wasDashing = false;
+    
+public:
+    // Particle system reference (set by Game)
+    ParticleSystem* particles = nullptr;
 };
