@@ -54,6 +54,8 @@ set(SFML_LIBRARIES sfml-graphics sfml-window sfml-system)
 
 # Source files
 file(GLOB_RECURSE SOURCES src/*.cpp)
+# Exclude NetworkManager for now (requires Boost)
+list(REMOVE_ITEM SOURCES "${CMAKE_SOURCE_DIR}/src/NetworkManager.cpp")
 
 # Executable
 add_executable(${PROJECT_NAME} ${SOURCES})

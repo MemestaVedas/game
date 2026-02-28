@@ -7,6 +7,9 @@
 #include "AIPlayer.hpp"
 #include "ParticleSystem.hpp"
 
+// Forward declaration - NetworkManager disabled for now (requires Boost)
+// #include "NetworkManager.hpp"
+
 class Game {
 public:
     Game();

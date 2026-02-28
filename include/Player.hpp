@@ -13,10 +13,7 @@ enum class PlayerState {
     HITSTUN
 };
 
-enum class FacingDirection {
-    LEFT,
-    RIGHT
-};
+// FacingDirection is defined in ParticleSystem.hpp
 
 class Player : public sf::Drawable {
 public:

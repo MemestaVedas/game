@@ -4,6 +4,12 @@
 #include <vector>
 #include <memory>
 
+// Forward declaration - defined in Player.hpp
+enum class FacingDirection {
+    LEFT,
+    RIGHT
+};
+
 enum class ParticleType {
     DASH,
     HIT,
