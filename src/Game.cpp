@@ -165,7 +165,7 @@ void Game::checkCombat() {
         sf::FloatRect enemyBox = enemy->getHitbox();
         
         if (attackBox.intersects(enemyBox) && !enemy->isInvulnerable()) {
-            enemy->takeDamage(10);
+            static_cast<Player*>(enemy.get())->takeDamage(10);
             // Screen shake on hit
             screenShakeTimer = 0.15f;
             screenShakeIntensity = 5.0f;
@@ -178,7 +178,7 @@ void Game::checkCombat() {
         sf::FloatRect playerBox = player->getHitbox();
         
         if (attackBox.intersects(playerBox) && !player->isInvulnerable()) {
-            player->takeDamage(10);
+            static_cast<Player*>(player.get())->takeDamage(10);
             // Screen shake on hit
             screenShakeTimer = 0.15f;
             screenShakeIntensity = 5.0f;

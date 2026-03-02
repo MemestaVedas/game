@@ -3,27 +3,8 @@
 #include <SFML/Graphics.hpp>
 #include <memory>
 #include <vector>
+#include "Common.hpp"
 #include "ParticleSystem.hpp"
-
-enum class PlayerState {
-    IDLE,
-    RUNNING,
-    JUMPING,
-    DASHING,
-    ATTACKING,
-    HITSTUN,
-    WALLSLIDING,
-    BLOCKING,
-    HEALING,
-    CASTING
-};
-
-enum class AttackType {
-    NONE,
-    NORMAL,
-    UP_SLASH,
-    DOWN_SLASH
-};
 
 class Player : public sf::Drawable {
 public:
@@ -48,7 +29,7 @@ public:
     void wallJump();
     
     // Combat
-    void takeDamage(int damage, FacingDirection attackerFacing);
+    void takeDamage(int damage);
     bool isDead() const { return health <= 0; }
     int getHealth() const { return health; }
     int getMaxHealth() const { return maxHealth; }

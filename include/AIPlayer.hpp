@@ -14,7 +14,7 @@ private:
     
     // AI behavior timers
     float decisionTimer = 0.0f;
-    float decisionInterval = 0.08f;  // Slightly faster decisions
+    float decisionInterval = 0.08f;
     
     // AI state
     float attackRange = 80.0f;
@@ -35,11 +35,11 @@ private:
     bool wantsToHeal = false;
     
     // AI intelligence
-    float comboChance = 0.65f;       // Chance to continue combo
-    float parryReactionTime = 0.12f; // How fast AI reacts to attacks for parry
-    float parryChance = 0.25f;       // Chance AI attempts parry when it could
-    float spellChance = 0.15f;       // Chance to use spell when available
-    float healThreshold = 0.35f;     // Heal when below this HP percentage
+    float comboChance = 0.65f;
+    float parryReactionTime = 0.12f;
+    float parryChance = 0.25f;
+    float spellChance = 0.15f;
+    float healThreshold = 0.35f;
     
     void makeDecision();
     float getDistanceToTarget() const;

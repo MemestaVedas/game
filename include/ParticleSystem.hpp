@@ -3,11 +3,7 @@
 #include <SFML/Graphics.hpp>
 #include <vector>
 #include <memory>
-
-enum class FacingDirection {
-    LEFT,
-    RIGHT
-};
+#include "Common.hpp"
 
 struct Particle {
     sf::CircleShape shape;
