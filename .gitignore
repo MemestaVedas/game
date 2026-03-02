@@ -1,11 +1,38 @@
 # Build directories
 build/
-cmake-build-*/
+bin/
+obj/
 out/
-Debug/
-Release/
-x64/
-x86/
+dist/
+[Bb]in/
+[Oo]bj/
+_build/
+_dist/
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+CMakeScripts/
+Testing/
+Makefile
+cmake_install.cmake
+install_manifest.txt
+compile_commands.json
+CTestTestfile.cmake
+_deps/
+
+# IDEs
+.vs/
+.vscode/
+.idea/
+*.sln
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.suo
+*.db
+*.opendb
+*.VC.db
 
 # Compiled files
 *.exe
@@ -15,38 +42,22 @@ x86/
 *.so
 *.o
 *.obj
+*.pdb
+*.ilk
+*.exp
+*.res
 
-# CMake
-CMakeCache.txt
-CMakeFiles/
-cmake_install.cmake
-Makefile
-compile_commands.json
-CTestTestfile.cmake
-_deps/
-
-# IDE
-.vs/
-.vscode/
-.idea/
-*.sln
-*.vcxproj
-*.vcxproj.filters
-*.vcxproj.user
-
-# Dependencies (we use submodules or download scripts)
+# Dependencies
 lib/SFML-2.6.1/
-lib/*.zip
-mingw64/
+lib/SFML/
+SFML-2.6.1/
+vcpkg_installed/
 
-# Assets that shouldn't be tracked (optional)
-# assets/*.ttf
-
-# OS files
+# OS/Temp
 .DS_Store
 Thumbs.db
-
-# Temporary files
 *.tmp
 *.temp
 *.log
+*.bak
+*.swp

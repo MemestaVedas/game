@@ -2,6 +2,7 @@
 
 #include <SFML/Graphics.hpp>
 #include <memory>
+#include <vector>
 #include "ParticleSystem.hpp"
 
 enum class PlayerState {
@@ -10,20 +11,26 @@ enum class PlayerState {
     JUMPING,
     DASHING,
     ATTACKING,
-    HITSTUN
+    HITSTUN,
+    WALLSLIDING,
+    BLOCKING,
+    HEALING,
+    CASTING
 };
 
-// FacingDirection is defined in ParticleSystem.hpp
+enum class AttackType {
+    NONE,
+    NORMAL,
+    UP_SLASH,
+    DOWN_SLASH
+};
 
 class Player : public sf::Drawable {
 public:
     Player(sf::Color color, sf::Vector2f startPos);
     virtual ~Player() = default;
 
-    // Update called every frame
     virtual void update(float deltaTime);
-    
-    // Input handling (overridden by Human/AI)
     virtual void handleInput() = 0;
 
     // Actions
@@ -32,24 +39,55 @@ public:
     void jump();
     void dash();
     void attack();
+    void attackUp();
+    void attackDown();
+    void block();
+    void castSpell();
+    void startHeal();
+    void stopHeal();
+    void wallJump();
     
     // Combat
-    void takeDamage(int damage);
+    void takeDamage(int damage, FacingDirection attackerFacing);
     bool isDead() const { return health <= 0; }
     int getHealth() const { return health; }
+    int getMaxHealth() const { return maxHealth; }
+    
+    // Soul system
+    float getSoul() const { return soul; }
+    float getMaxSoul() const { return maxSoul; }
+    void addSoul(float amount);
     
     // Getters
     sf::FloatRect getHitbox() const { return shape.getGlobalBounds(); }
     sf::FloatRect getAttackHitbox() const;
     sf::Vector2f getPosition() const { return shape.getPosition(); }
+    sf::Vector2f getVelocity() const { return velocity; }
     FacingDirection getFacing() const { return facing; }
     PlayerState getState() const { return state; }
+    AttackType getAttackType() const { return currentAttackType; }
+    int getComboCount() const { return comboCount; }
+    int getJumpsRemaining() const { return jumpsRemaining; }
     bool isAttacking() const { return state == PlayerState::ATTACKING; }
     bool isInvulnerable() const { return invulnerableTimer > 0 || state == PlayerState::DASHING; }
+    bool isParrying() const { return state == PlayerState::BLOCKING && parryActive; }
+    bool isBlocking() const { return state == PlayerState::BLOCKING && !parryActive; }
+    bool getIsGrounded() const { return isGrounded; }
+    bool getIsWallSliding() const { return isWallSliding; }
+    int getWallSide() const;  // -1 left, 0 none, +1 right
+    bool isCasting() const { return state == PlayerState::CASTING; }
+    bool isHealing() const { return state == PlayerState::HEALING; }
 
-    // For collision resolution
+    // Setters
     void setPosition(sf::Vector2f pos) { shape.setPosition(pos); }
     void setVelocity(sf::Vector2f vel) { velocity = vel; }
+    void setTouchingLeftWall(bool v) { isTouchingLeftWall = v; }
+    void setTouchingRightWall(bool v) { isTouchingRightWall = v; }
+    void setPlatforms(std::vector<sf::FloatRect>* p) { platformRects = p; }
+    
+    // Hitstop support
+    void applyPogoBounce();
+    void applyParryStun();
 
 protected:
     void draw(sf::RenderTarget& target, sf::RenderStates states) const override;
@@ -59,46 +97,92 @@ protected:
     // Visual representation
     sf::RectangleShape shape;
     sf::RectangleShape attackVisual;
-    sf::CircleShape eye;  // Direction indicator
+    sf::RectangleShape upAttackVisual;
+    sf::RectangleShape downAttackVisual;
+    sf::CircleShape eye;
     sf::RectangleShape healthBar;
     sf::RectangleShape healthBarBg;
+    sf::RectangleShape soulBar;
+    sf::RectangleShape soulBarBg;
     
     // Physics
     sf::Vector2f velocity;
-    float speed = 200.0f;
-    float jumpForce = 400.0f;
+    float speed = 250.0f;
+    float jumpForce = 420.0f;
     float gravity = 1000.0f;
     float dashSpeed = 600.0f;
+    float wallSlideGravity = 200.0f;
     
     // State
     PlayerState state = PlayerState::IDLE;
     FacingDirection facing = FacingDirection::RIGHT;
     bool isGrounded = false;
     
+    // Wall mechanics
+    bool isTouchingLeftWall = false;
+    bool isTouchingRightWall = false;
+    bool isWallSliding = false;
+    float wallSlideParticleTimer = 0.0f;
+    
+    // Double jump
+    int jumpsRemaining = 2;
+    int maxJumps = 2;
+    
     // Combat
     int maxHealth = 100;
     int health = 100;
     int attackDamage = 10;
+    AttackType currentAttackType = AttackType::NONE;
     
-    // Timers (in seconds)
+    // Combo system
+    int comboCount = 0;
+    float comboTimer = 0.0f;
+    float comboWindow = 0.5f;
+    bool canCombo = false;
+    
+    // Soul system
+    float soul = 0.0f;
+    float maxSoul = 100.0f;
+    
+    // Heal
+    float healTimer = 0.0f;
+    float healTickRate = 0.1f;
+    float healTickTimer = 0.0f;
+    float totalHealed = 0.0f;
+    float maxHealAmount = 30.0f;
+    
+    // Parry / Block
+    float blockTimer = 0.0f;
+    float parryWindow = 0.15f;
+    float blockDuration = 0.5f;
+    bool parryActive = false;
+    float blockCooldown = 0.0f;
+    float blockCooldownDuration = 0.8f;
+    
+    // Timers
     float attackTimer = 0.0f;
     float attackDuration = 0.3f;
     float dashTimer = 0.0f;
     float dashDuration = 0.2f;
     float dashCooldown = 0.0f;
-    float dashCooldownDuration = 1.0f;
+    float dashCooldownDuration = 0.8f;
     float invulnerableTimer = 0.0f;
     float hitstunTimer = 0.0f;
     float hitstunDuration = 0.3f;
+    float castTimer = 0.0f;
+    float castDuration = 0.35f;
     
-    // Ground level (for simple platform)
+    // Ground level
     float groundY = 500.0f;
     
     // Visual effects
     bool wasGrounded = true;
-    bool wasDashing = false;
+    
+    // Platform support
+    std::vector<sf::FloatRect>* platformRects = nullptr;
+    bool onPlatform = false;
+    float currentPlatformY = 0.0f;
     
 public:
-    // Particle system reference (set by Game)
     ParticleSystem* particles = nullptr;
 };
