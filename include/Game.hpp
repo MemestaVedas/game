@@ -84,6 +84,7 @@ private:
     
     float screenShakeTimer = 0.0f;
     float screenShakeIntensity = 0.0f;
+    float hitstopTimer = 0.0f;
     sf::Vector2f originalViewCenter;
     
     static constexpr float ARENA_WIDTH = 1200.0f;

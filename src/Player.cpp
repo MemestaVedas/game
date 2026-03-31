@@ -37,13 +37,22 @@ void Player::update(float deltaTime) {
 }
 
 void Player::updateTimers(float deltaTime) {
-    // Attack timer
-    if (attackTimer > 0.0f) {
-        attackTimer -= deltaTime;
-        if (attackTimer <= 0.0f) {
+    // Attack timer with startup/active/recovery windows and input queueing.
+    if (state == PlayerState::ATTACKING) {
+        attackElapsed += deltaTime;
+
+        if (attackElapsed >= (attackStartupDuration + attackActiveDuration) && attackQueued) {
+            AttackType next = queuedAttackType;
+            attackQueued = false;
+            queuedAttackType = AttackType::NONE;
+            beginAttack(next == AttackType::NONE ? AttackType::NORMAL : next);
+        } else if (attackElapsed >= attackDuration) {
             state = PlayerState::IDLE;
             currentAttackType = AttackType::NONE;
             attackDamage = 10;
+            attackElapsed = 0.0f;
+            attackQueued = false;
+            queuedAttackType = AttackType::NONE;
         }
     }
 
@@ -195,7 +204,10 @@ void Player::updatePhysics(float deltaTime) {
 }
 
 void Player::moveLeft() {
-    if (state == PlayerState::ATTACKING || state == PlayerState::DASHING || state == PlayerState::HITSTUN) return;
+    if ((state == PlayerState::ATTACKING && !canCancelAttack()) ||
+        state == PlayerState::DASHING || state == PlayerState::HITSTUN) {
+        return;
+    }
     
     facing = FacingDirection::LEFT;
     desiredMoveX = -1.0f;
@@ -205,7 +217,10 @@ void Player::moveLeft() {
 }
 
 void Player::moveRight() {
-    if (state == PlayerState::ATTACKING || state == PlayerState::DASHING || state == PlayerState::HITSTUN) return;
+    if ((state == PlayerState::ATTACKING && !canCancelAttack()) ||
+        state == PlayerState::DASHING || state == PlayerState::HITSTUN) {
+        return;
+    }
     
     facing = FacingDirection::RIGHT;
     desiredMoveX = 1.0f;
@@ -215,7 +230,10 @@ void Player::moveRight() {
 }
 
 void Player::jump() {
-    if (state == PlayerState::ATTACKING || state == PlayerState::DASHING || state == PlayerState::HITSTUN) return;
+    if ((state == PlayerState::ATTACKING && !canCancelAttack()) ||
+        state == PlayerState::DASHING || state == PlayerState::HITSTUN) {
+        return;
+    }
     
     if (isGrounded || coyoteTimer > 0.0f) {
         velocity.y = -jumpForce;
@@ -233,7 +251,10 @@ void Player::jump() {
 }
 
 void Player::dash() {
-    if (state == PlayerState::ATTACKING || state == PlayerState::DASHING || state == PlayerState::HITSTUN) return;
+    if ((state == PlayerState::ATTACKING && !canCancelAttack()) ||
+        state == PlayerState::DASHING || state == PlayerState::HITSTUN) {
+        return;
+    }
     if (dashCooldown > 0.0f) return;
     
     state = PlayerState::DASHING;
@@ -254,67 +275,42 @@ void Player::dash() {
 }
 
 void Player::attack() {
-    if (state == PlayerState::ATTACKING || state == PlayerState::DASHING || state == PlayerState::HITSTUN) return;
+    if (state == PlayerState::DASHING || state == PlayerState::HITSTUN) return;
 
+    AttackType requested = AttackType::NORMAL;
     if (attackInputY > 0) {
-        attackUp();
+        requested = AttackType::UP_SLASH;
+    } else if (attackInputY < 0) {
+        requested = AttackType::DOWN_SLASH;
+    }
+
+    if (state == PlayerState::ATTACKING) {
+        attackQueued = true;
+        queuedAttackType = requested;
         return;
     }
 
-    if (attackInputY < 0) {
-        attackDown();
-        return;
-    }
-
-    // Build a simple 3-hit combo chain when attacks are timed within combo window.
-    if (comboTimer > 0.0f && comboCount > 0) {
-        comboCount = (comboCount % 3) + 1;
-    } else {
-        comboCount = 1;
-    }
-
-    currentAttackType = AttackType::NORMAL;
-    attackDuration = 0.2f + (comboCount * 0.03f);
-    attackDamage = 8 + (comboCount * 3);
-    comboTimer = comboWindow;
-    canCombo = true;
-    attackHitLanded = false;
-    
-    state = PlayerState::ATTACKING;
-    attackTimer = attackDuration;
-    velocity.x = 0.0f;  // Stop moving while attacking
+    beginAttack(requested);
 }
 
 void Player::attackUp() {
-    if (state == PlayerState::ATTACKING || state == PlayerState::DASHING || state == PlayerState::HITSTUN) return;
-
-    currentAttackType = AttackType::UP_SLASH;
-    attackDuration = 0.24f;
-    attackDamage = 11;
-    comboTimer = comboWindow * 0.75f;
-    attackHitLanded = false;
-
-    state = PlayerState::ATTACKING;
-    attackTimer = attackDuration;
-    velocity.x *= 0.3f;
+    if (state == PlayerState::DASHING || state == PlayerState::HITSTUN) return;
+    if (state == PlayerState::ATTACKING) {
+        attackQueued = true;
+        queuedAttackType = AttackType::UP_SLASH;
+        return;
+    }
+    beginAttack(AttackType::UP_SLASH);
 }
 
 void Player::attackDown() {
-    if (state == PlayerState::ATTACKING || state == PlayerState::DASHING || state == PlayerState::HITSTUN) return;
-
-    currentAttackType = AttackType::DOWN_SLASH;
-    attackDuration = 0.24f;
-    attackDamage = 12;
-    comboTimer = comboWindow * 0.75f;
-    attackHitLanded = false;
-
-    state = PlayerState::ATTACKING;
-    attackTimer = attackDuration;
-    // Down slash feels better with slight downward commitment in air.
-    if (!isGrounded) {
-        velocity.y = std::max(velocity.y, 180.0f);
+    if (state == PlayerState::DASHING || state == PlayerState::HITSTUN) return;
+    if (state == PlayerState::ATTACKING) {
+        attackQueued = true;
+        queuedAttackType = AttackType::DOWN_SLASH;
+        return;
     }
-    velocity.x *= 0.3f;
+    beginAttack(AttackType::DOWN_SLASH);
 }
 
 void Player::takeDamage(int damage) {
@@ -343,7 +339,7 @@ void Player::takeDamage(int damage) {
 }
 
 sf::FloatRect Player::getAttackHitbox() const {
-    if (state != PlayerState::ATTACKING) {
+    if (state != PlayerState::ATTACKING || !isAttackHitboxActive()) {
         return sf::FloatRect(0, 0, 0, 0);  // No hitbox when not attacking
     }
 
@@ -372,9 +368,72 @@ bool Player::consumeAttackLanded() {
     return false;
 }
 
+bool Player::isAttackHitboxActive() const {
+    if (state != PlayerState::ATTACKING) {
+        return false;
+    }
+    const float activeStart = attackStartupDuration;
+    const float activeEnd = attackStartupDuration + attackActiveDuration;
+    return attackElapsed >= activeStart && attackElapsed <= activeEnd;
+}
+
+bool Player::canCancelAttack() const {
+    if (state != PlayerState::ATTACKING) {
+        return true;
+    }
+    const float cancelStart = attackStartupDuration + (attackActiveDuration * 0.6f);
+    return attackElapsed >= cancelStart;
+}
+
+void Player::beginAttack(AttackType type) {
+    if (type == AttackType::NORMAL) {
+        if (comboTimer > 0.0f && comboCount > 0) {
+            comboCount = (comboCount % 3) + 1;
+        } else {
+            comboCount = 1;
+        }
+
+        currentAttackType = AttackType::NORMAL;
+        attackStartupDuration = 0.06f;
+        attackActiveDuration = 0.09f;
+        attackRecoveryDuration = 0.10f + (comboCount * 0.015f);
+        attackDamage = 8 + (comboCount * 3);
+    } else if (type == AttackType::UP_SLASH) {
+        currentAttackType = AttackType::UP_SLASH;
+        attackStartupDuration = 0.07f;
+        attackActiveDuration = 0.10f;
+        attackRecoveryDuration = 0.13f;
+        attackDamage = 11;
+        comboCount = 1;
+        velocity.x *= 0.35f;
+    } else {
+        currentAttackType = AttackType::DOWN_SLASH;
+        attackStartupDuration = 0.07f;
+        attackActiveDuration = 0.10f;
+        attackRecoveryDuration = 0.13f;
+        attackDamage = 12;
+        comboCount = 1;
+        if (!isGrounded) {
+            velocity.y = std::max(velocity.y, 180.0f);
+        }
+        velocity.x *= 0.35f;
+    }
+
+    attackDuration = attackStartupDuration + attackActiveDuration + attackRecoveryDuration;
+    attackElapsed = 0.0f;
+    comboTimer = comboWindow;
+    canCombo = true;
+    attackHitLanded = false;
+
+    state = PlayerState::ATTACKING;
+    if (currentAttackType == AttackType::NORMAL) {
+        velocity.x = 0.0f;
+    }
+}
+
 void Player::draw(sf::RenderTarget& target, sf::RenderStates states) const {
     // Draw attack visual if attacking
-    if (state == PlayerState::ATTACKING) {
+    if (state == PlayerState::ATTACKING && isAttackHitboxActive()) {
         sf::RectangleShape debugAttack;
         sf::FloatRect atk = getAttackHitbox();
         debugAttack.setPosition(atk.left, atk.top);

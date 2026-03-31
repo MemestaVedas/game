@@ -123,6 +123,14 @@ void Game::processEvents() {
 }
 
 void Game::update(float deltaTime) {
+    if (hitstopTimer > 0.0f) {
+        hitstopTimer -= deltaTime;
+        if (hitstopTimer < 0.0f) {
+            hitstopTimer = 0.0f;
+        }
+        return;
+    }
+
     ambienceTimer += deltaTime;
 
     for (size_t i = 0; i < backgroundStars.size(); ++i) {
@@ -200,6 +208,7 @@ void Game::checkCombat() {
         if (attackBox.intersects(enemyBox) && !enemy->isInvulnerable()) {
             if (!player->consumeAttackLanded()) {
                 static_cast<Player*>(enemy.get())->takeDamage(player->getAttackDamage());
+                hitstopTimer = 0.045f;
             }
             // Screen shake on hit
             screenShakeTimer = 0.15f;
@@ -215,6 +224,7 @@ void Game::checkCombat() {
         if (attackBox.intersects(playerBox) && !player->isInvulnerable()) {
             if (!enemy->consumeAttackLanded()) {
                 static_cast<Player*>(player.get())->takeDamage(enemy->getAttackDamage());
+                hitstopTimer = 0.045f;
             }
             // Screen shake on hit
             screenShakeTimer = 0.15f;

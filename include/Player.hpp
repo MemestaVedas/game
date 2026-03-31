@@ -75,6 +75,7 @@ public:
     void setPlatforms(std::vector<sf::FloatRect>* p) { platformRects = p; }
     void setAttackInputDirection(int yDir) { attackInputY = yDir; }
     bool consumeAttackLanded();
+    bool isAttackHitboxActive() const;
     
     // Hitstop support
     void applyPogoBounce();
@@ -84,6 +85,8 @@ protected:
     void draw(sf::RenderTarget& target, sf::RenderStates states) const override;
     void updatePhysics(float deltaTime);
     void updateTimers(float deltaTime);
+    void beginAttack(AttackType type);
+    bool canCancelAttack() const;
     
     // Visual representation
     sf::RectangleShape shape;
@@ -164,6 +167,12 @@ protected:
     // Timers
     float attackTimer = 0.0f;
     float attackDuration = 0.3f;
+    float attackStartupDuration = 0.07f;
+    float attackActiveDuration = 0.09f;
+    float attackRecoveryDuration = 0.12f;
+    float attackElapsed = 0.0f;
+    bool attackQueued = false;
+    AttackType queuedAttackType = AttackType::NONE;
     float dashTimer = 0.0f;
     float dashDuration = 0.2f;
     float dashCooldown = 0.0f;
