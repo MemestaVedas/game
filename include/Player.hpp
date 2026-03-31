@@ -40,7 +40,14 @@ public:
     void addSoul(float amount);
     
     // Getters
-    sf::FloatRect getHitbox() const { return shape.getGlobalBounds(); }
+    sf::FloatRect getHitbox() const {
+        sf::FloatRect body = shape.getGlobalBounds();
+        body.left += 6.0f;
+        body.top += 4.0f;
+        body.width -= 12.0f;
+        body.height -= 8.0f;
+        return body;
+    }
     sf::FloatRect getAttackHitbox() const;
     sf::Vector2f getPosition() const { return shape.getPosition(); }
     sf::Vector2f getVelocity() const { return velocity; }

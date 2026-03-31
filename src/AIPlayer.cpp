@@ -55,6 +55,8 @@ void AIPlayer::handleInput() {
 void AIPlayer::makeDecision() {
     if (!target || target->isDead()) return;
     
+    float horizontalDistance = getHorizontalDistance();
+    float verticalDistance = getVerticalDistance();
     float distance = getDistanceToTarget();
     sf::Vector2f myPos = getPosition();
     sf::Vector2f targetPos = target->getPosition();
@@ -72,7 +74,7 @@ void AIPlayer::makeDecision() {
     if (state == PlayerState::HITSTUN) return;
     
     // Check if target is attacking and we're in range - try to dash away
-    if (target->isAttacking() && distance < attackRange + 50.0f && dashAwayTimer <= 0.0f) {
+    if (target->isAttacking() && horizontalDistance < attackRange + 50.0f && dashAwayTimer <= 0.0f) {
         if (dashCooldown <= 0.0f) {
             // Dash away from player
             if (targetPos.x > myPos.x) {
@@ -87,7 +89,7 @@ void AIPlayer::makeDecision() {
     }
     
     // If close enough to attack
-    if (distance < attackRange) {
+    if (horizontalDistance < attackRange && verticalDistance < 70.0f) {
         // Face the target
         if (targetPos.x > myPos.x) {
             facing = FacingDirection::RIGHT;
@@ -124,7 +126,7 @@ void AIPlayer::makeDecision() {
     }
     
     // Dash toward player if far away and dash is available
-    if (distance > preferredDistance && dashCooldown <= 0.0f && dashAwayTimer <= 0.0f) {
+    if (horizontalDistance > preferredDistance && dashCooldown <= 0.0f && dashAwayTimer <= 0.0f) {
         if (rand() % 100 < 10) {  // 10% chance to dash
             // Face the target before dashing
             if (targetPos.x > myPos.x) {
@@ -141,5 +143,17 @@ float AIPlayer::getDistanceToTarget() const {
     if (!target) return 999999.0f;
     sf::Vector2f myPos = getPosition();
     sf::Vector2f targetPos = target->getPosition();
-    return std::sqrt(std::pow(targetPos.x - myPos.x, 2) + std::pow(targetPos.y - myPos.y, 2));
+    const float dx = targetPos.x - myPos.x;
+    const float dy = targetPos.y - myPos.y;
+    return std::sqrt((dx * dx) + (dy * dy));
+}
+
+float AIPlayer::getHorizontalDistance() const {
+    if (!target) return 999999.0f;
+    return std::abs(target->getPosition().x - getPosition().x);
+}
+
+float AIPlayer::getVerticalDistance() const {
+    if (!target) return 999999.0f;
+    return std::abs(target->getPosition().y - getPosition().y);
 }

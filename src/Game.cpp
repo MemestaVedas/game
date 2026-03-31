@@ -56,6 +56,11 @@ Game::Game()
     restartText.setFillColor(sf::Color::White);
     restartText.setPosition(450, 350);
     restartText.setString("Press R to restart");
+
+    comboText.setFont(font);
+    comboText.setCharacterSize(20);
+    comboText.setFillColor(sf::Color(220, 220, 255));
+    comboText.setPosition(10, 64);
     
     // Create players
     resetGame();
@@ -128,7 +133,7 @@ void Game::update(float deltaTime) {
     // Keep players in arena
     if (player->getPosition().x < 50.0f) {
         player->setPosition(sf::Vector2f(50.0f, player->getPosition().y));
-        player->setVelocity(sf::Vector2f(0.0f, player->getHitbox().top));  // Stop horizontal velocity
+        player->setVelocity(sf::Vector2f(0.0f, player->getVelocity().y));
     }
     if (player->getPosition().x > ARENA_WIDTH - 50.0f) {
         player->setPosition(sf::Vector2f(ARENA_WIDTH - 50.0f, player->getPosition().y));
@@ -301,6 +306,17 @@ void Game::drawUI() {
     enemyLabel.setString("ENEMY");
     enemyLabel.setPosition(ARENA_WIDTH - 80, 38);
     window.draw(enemyLabel);
+
+    std::string attackStyle = "Slash";
+    if (player->getAttackType() == AttackType::UP_SLASH) {
+        attackStyle = "Up Slash";
+    } else if (player->getAttackType() == AttackType::DOWN_SLASH) {
+        attackStyle = "Down Slash";
+    }
+    std::ostringstream comboStream;
+    comboStream << "Combo x" << player->getComboCount() << " | Style: " << attackStyle;
+    comboText.setString(comboStream.str());
+    window.draw(comboText);
     
     // Controls hint with background
     sf::RectangleShape controlsBg(sf::Vector2f(700, 30));
