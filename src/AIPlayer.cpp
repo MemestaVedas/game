@@ -23,11 +23,6 @@ void AIPlayer::update(float deltaTime) {
 }
 
 void AIPlayer::handleInput() {
-    // Reset horizontal velocity if not dashing or in hitstun
-    if (state != PlayerState::DASHING && state != PlayerState::HITSTUN) {
-        velocity.x = 0.0f;
-    }
-    
     // Execute decisions
     if (wantsToMoveLeft) {
         moveLeft();

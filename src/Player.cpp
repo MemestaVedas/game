@@ -30,6 +30,7 @@ Player::Player(sf::Color color, sf::Vector2f startPos) {
 }
 
 void Player::update(float deltaTime) {
+    desiredMoveX = 0.0f;
     handleInput();
     updateTimers(deltaTime);
     updatePhysics(deltaTime);
@@ -81,9 +82,44 @@ void Player::updateTimers(float deltaTime) {
             state = PlayerState::IDLE;
         }
     }
+
+    if (coyoteTimer > 0.0f) {
+        coyoteTimer -= deltaTime;
+    }
+
+    if (jumpBufferTimer > 0.0f) {
+        jumpBufferTimer -= deltaTime;
+    }
 }
 
 void Player::updatePhysics(float deltaTime) {
+    const float targetVelocityX = desiredMoveX * speed;
+
+    if (state != PlayerState::DASHING && state != PlayerState::HITSTUN) {
+        const float accel = isGrounded ? groundAcceleration : airAcceleration;
+        const float decel = isGrounded ? groundDeceleration : airDeceleration;
+
+        if (std::abs(targetVelocityX) > 0.01f) {
+            if (velocity.x < targetVelocityX) {
+                velocity.x = std::min(targetVelocityX, velocity.x + accel * deltaTime);
+            } else if (velocity.x > targetVelocityX) {
+                velocity.x = std::max(targetVelocityX, velocity.x - accel * deltaTime);
+            }
+        } else {
+            if (velocity.x > 0.0f) {
+                velocity.x = std::max(0.0f, velocity.x - decel * deltaTime);
+            } else if (velocity.x < 0.0f) {
+                velocity.x = std::min(0.0f, velocity.x + decel * deltaTime);
+            }
+        }
+
+        if (isGrounded && std::abs(velocity.x) > 25.0f) {
+            state = PlayerState::RUNNING;
+        } else if (isGrounded && state == PlayerState::RUNNING) {
+            state = PlayerState::IDLE;
+        }
+    }
+
     // Apply gravity
     if (!isGrounded) {
         velocity.y += gravity * deltaTime;
@@ -104,6 +140,7 @@ void Player::updatePhysics(float deltaTime) {
         shape.setPosition(pos);
         velocity.y = 0.0f;
         isGrounded = true;
+        coyoteTimer = coyoteTime;
         
         if (state == PlayerState::JUMPING) {
             state = PlayerState::IDLE;
@@ -112,6 +149,17 @@ void Player::updatePhysics(float deltaTime) {
         isGrounded = false;
     }
     wasGrounded = isGrounded;
+
+    if (jumpBufferTimer > 0.0f && (isGrounded || coyoteTimer > 0.0f)) {
+        velocity.y = -jumpForce;
+        isGrounded = false;
+        coyoteTimer = 0.0f;
+        jumpBufferTimer = 0.0f;
+        state = PlayerState::JUMPING;
+        if (particles) {
+            particles->spawnJumpEffect(shape.getPosition(), shape.getFillColor());
+        }
+    }
     
     // Update attack visual position
     attackVisual.setPosition(pos);
@@ -150,7 +198,7 @@ void Player::moveLeft() {
     if (state == PlayerState::ATTACKING || state == PlayerState::DASHING || state == PlayerState::HITSTUN) return;
     
     facing = FacingDirection::LEFT;
-    velocity.x = -speed;
+    desiredMoveX = -1.0f;
     if (isGrounded && state != PlayerState::JUMPING) {
         state = PlayerState::RUNNING;
     }
@@ -160,7 +208,7 @@ void Player::moveRight() {
     if (state == PlayerState::ATTACKING || state == PlayerState::DASHING || state == PlayerState::HITSTUN) return;
     
     facing = FacingDirection::RIGHT;
-    velocity.x = speed;
+    desiredMoveX = 1.0f;
     if (isGrounded && state != PlayerState::JUMPING) {
         state = PlayerState::RUNNING;
     }
@@ -169,15 +217,18 @@ void Player::moveRight() {
 void Player::jump() {
     if (state == PlayerState::ATTACKING || state == PlayerState::DASHING || state == PlayerState::HITSTUN) return;
     
-    if (isGrounded) {
+    if (isGrounded || coyoteTimer > 0.0f) {
         velocity.y = -jumpForce;
         isGrounded = false;
+        coyoteTimer = 0.0f;
         state = PlayerState::JUMPING;
         
         // Spawn jump particles
         if (particles) {
             particles->spawnJumpEffect(shape.getPosition(), shape.getFillColor());
         }
+    } else {
+        jumpBufferTimer = jumpBufferTime;
     }
 }
 

@@ -5,11 +5,6 @@ HumanPlayer::HumanPlayer(sf::Color color, sf::Vector2f startPos)
 }
 
 void HumanPlayer::handleInput() {
-    // Reset horizontal velocity if not dashing or in hitstun
-    if (state != PlayerState::DASHING && state != PlayerState::HITSTUN) {
-        velocity.x = 0.0f;
-    }
-    
     // Movement
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::A)) {
         moveLeft();

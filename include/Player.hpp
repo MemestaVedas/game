@@ -92,10 +92,19 @@ protected:
     // Physics
     sf::Vector2f velocity;
     float speed = 250.0f;
+    float groundAcceleration = 2400.0f;
+    float groundDeceleration = 2100.0f;
+    float airAcceleration = 1300.0f;
+    float airDeceleration = 900.0f;
     float jumpForce = 420.0f;
     float gravity = 1000.0f;
     float dashSpeed = 600.0f;
     float wallSlideGravity = 200.0f;
+    float desiredMoveX = 0.0f;
+    float coyoteTimer = 0.0f;
+    float coyoteTime = 0.08f;
+    float jumpBufferTimer = 0.0f;
+    float jumpBufferTime = 0.1f;
     
     // State
     PlayerState state = PlayerState::IDLE;
