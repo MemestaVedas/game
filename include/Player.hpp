@@ -46,6 +46,19 @@ public:
         body.top += 4.0f;
         body.width -= 12.0f;
         body.height -= 8.0f;
+
+        if (state == PlayerState::DASHING) {
+            body.left += 2.0f;
+            body.top += 6.0f;
+            body.width -= 4.0f;
+            body.height -= 12.0f;
+        } else if (!isGrounded) {
+            body.left += 1.0f;
+            body.top += 3.0f;
+            body.width -= 2.0f;
+            body.height -= 6.0f;
+        }
+
         return body;
     }
     sf::FloatRect getAttackHitbox() const;

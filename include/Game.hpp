@@ -60,6 +60,7 @@ private:
     
     bool gameOver = false;
     bool playerWon = false;
+    bool showHitboxDebug = false;
     
     sf::Font font;
     sf::Text healthText;

@@ -115,6 +115,9 @@ void Game::processEvents() {
             if (event.key.code == sf::Keyboard::R && gameOver) {
                 resetGame();
             }
+            if (event.key.code == sf::Keyboard::F3) {
+                showHitboxDebug = !showHitboxDebug;
+            }
             if (event.key.code == sf::Keyboard::Escape) {
                 window.close();
             }
@@ -206,12 +209,20 @@ void Game::update(float deltaTime) {
 }
 
 void Game::checkCombat() {
+    auto hasMeaningfulOverlap = [](const sf::FloatRect& a, const sf::FloatRect& b) {
+        sf::FloatRect overlap;
+        if (!a.intersects(b, overlap)) {
+            return false;
+        }
+        return (overlap.width * overlap.height) >= 30.0f;
+    };
+
     // Player attacking enemy
     if (player->isAttacking()) {
         sf::FloatRect attackBox = player->getAttackHitbox();
         sf::FloatRect enemyBox = enemy->getHitbox();
         
-        if (attackBox.intersects(enemyBox) && !enemy->isInvulnerable()) {
+        if (hasMeaningfulOverlap(attackBox, enemyBox) && !enemy->isInvulnerable()) {
             if (!player->consumeAttackLanded()) {
                 static_cast<Player*>(enemy.get())->takeDamage(player->getAttackDamage());
                 hitstopTimer = 0.045f;
@@ -227,7 +238,7 @@ void Game::checkCombat() {
         sf::FloatRect attackBox = enemy->getAttackHitbox();
         sf::FloatRect playerBox = player->getHitbox();
         
-        if (attackBox.intersects(playerBox) && !player->isInvulnerable()) {
+        if (hasMeaningfulOverlap(attackBox, playerBox) && !player->isInvulnerable()) {
             if (!enemy->consumeAttackLanded()) {
                 static_cast<Player*>(player.get())->takeDamage(enemy->getAttackDamage());
                 hitstopTimer = 0.045f;
@@ -281,6 +292,53 @@ void Game::render() {
     // Draw players
     window.draw(*player);
     window.draw(*enemy);
+
+    if (showHitboxDebug) {
+        const sf::FloatRect pHurt = player->getHitbox();
+        const sf::FloatRect eHurt = enemy->getHitbox();
+
+        sf::RectangleShape pHurtRect;
+        pHurtRect.setPosition(pHurt.left, pHurt.top);
+        pHurtRect.setSize(sf::Vector2f(pHurt.width, pHurt.height));
+        pHurtRect.setFillColor(sf::Color(90, 150, 255, 40));
+        pHurtRect.setOutlineThickness(1.0f);
+        pHurtRect.setOutlineColor(sf::Color(120, 170, 255));
+        window.draw(pHurtRect);
+
+        sf::RectangleShape eHurtRect;
+        eHurtRect.setPosition(eHurt.left, eHurt.top);
+        eHurtRect.setSize(sf::Vector2f(eHurt.width, eHurt.height));
+        eHurtRect.setFillColor(sf::Color(255, 120, 120, 40));
+        eHurtRect.setOutlineThickness(1.0f);
+        eHurtRect.setOutlineColor(sf::Color(255, 150, 150));
+        window.draw(eHurtRect);
+
+        if (player->isAttacking()) {
+            sf::FloatRect pAtk = player->getAttackHitbox();
+            if (pAtk.width > 0.0f && pAtk.height > 0.0f) {
+                sf::RectangleShape pAtkRect;
+                pAtkRect.setPosition(pAtk.left, pAtk.top);
+                pAtkRect.setSize(sf::Vector2f(pAtk.width, pAtk.height));
+                pAtkRect.setFillColor(sf::Color(120, 255, 160, 55));
+                pAtkRect.setOutlineThickness(1.0f);
+                pAtkRect.setOutlineColor(sf::Color(160, 255, 190));
+                window.draw(pAtkRect);
+            }
+        }
+
+        if (enemy->isAttacking()) {
+            sf::FloatRect eAtk = enemy->getAttackHitbox();
+            if (eAtk.width > 0.0f && eAtk.height > 0.0f) {
+                sf::RectangleShape eAtkRect;
+                eAtkRect.setPosition(eAtk.left, eAtk.top);
+                eAtkRect.setSize(sf::Vector2f(eAtk.width, eAtk.height));
+                eAtkRect.setFillColor(sf::Color(255, 210, 120, 55));
+                eAtkRect.setOutlineThickness(1.0f);
+                eAtkRect.setOutlineColor(sf::Color(255, 225, 150));
+                window.draw(eAtkRect);
+            }
+        }
+    }
     
     // Draw UI
     drawUI();
