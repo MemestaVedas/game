@@ -72,6 +72,7 @@ public:
     void setVelocity(sf::Vector2f vel) { velocity = vel; }
     void setTouchingLeftWall(bool v) { isTouchingLeftWall = v; }
     void setTouchingRightWall(bool v) { isTouchingRightWall = v; }
+    void setJumpHeld(bool held) { jumpHeld = held; }
     void setPlatforms(std::vector<sf::FloatRect>* p) { platformRects = p; }
     void setAttackInputDirection(int yDir) { attackInputY = yDir; }
     bool consumeAttackLanded();
@@ -125,6 +126,9 @@ protected:
     bool isTouchingLeftWall = false;
     bool isTouchingRightWall = false;
     bool isWallSliding = false;
+    bool jumpHeld = false;
+    float wallJumpLockTimer = 0.0f;
+    float wallJumpLockDuration = 0.12f;
     float wallSlideParticleTimer = 0.0f;
     
     // Double jump

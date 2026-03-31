@@ -15,6 +15,7 @@ void HumanPlayer::handleInput() {
     
     // Jump (edge-triggered)
     bool jumpPressed = sf::Keyboard::isKeyPressed(sf::Keyboard::Space);
+    setJumpHeld(jumpPressed);
     if (jumpPressed && !jumpWasPressed) {
         jump();
     }

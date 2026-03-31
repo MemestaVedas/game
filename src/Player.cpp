@@ -99,6 +99,10 @@ void Player::updateTimers(float deltaTime) {
     if (jumpBufferTimer > 0.0f) {
         jumpBufferTimer -= deltaTime;
     }
+
+    if (wallJumpLockTimer > 0.0f) {
+        wallJumpLockTimer -= deltaTime;
+    }
 }
 
 void Player::updatePhysics(float deltaTime) {
@@ -129,9 +133,31 @@ void Player::updatePhysics(float deltaTime) {
         }
     }
 
-    // Apply gravity
+    // Apply gravity with variable jump and apex control.
     if (!isGrounded) {
-        velocity.y += gravity * deltaTime;
+        float gravityScale = 1.0f;
+        if (velocity.y < -20.0f && !jumpHeld) {
+            // Early release short-hop: pull the player down sooner.
+            gravityScale = 1.7f;
+        } else if (std::abs(velocity.y) < 70.0f) {
+            // Slight float near apex for better air control readability.
+            gravityScale = 0.82f;
+        } else if (velocity.y > 160.0f) {
+            gravityScale = 1.12f;
+        }
+        velocity.y += gravity * gravityScale * deltaTime;
+
+        if ((isTouchingLeftWall || isTouchingRightWall) && velocity.y > 0.0f) {
+            isWallSliding = true;
+            state = PlayerState::WALLSLIDING;
+            if (velocity.y > wallSlideGravity) {
+                velocity.y = wallSlideGravity;
+            }
+        } else {
+            isWallSliding = false;
+        }
+    } else {
+        isWallSliding = false;
     }
     
     // Apply velocity
@@ -149,6 +175,7 @@ void Player::updatePhysics(float deltaTime) {
         shape.setPosition(pos);
         velocity.y = 0.0f;
         isGrounded = true;
+        isWallSliding = false;
         coyoteTimer = coyoteTime;
         
         if (state == PlayerState::JUMPING) {
@@ -204,6 +231,9 @@ void Player::updatePhysics(float deltaTime) {
 }
 
 void Player::moveLeft() {
+    if (wallJumpLockTimer > 0.0f && velocity.x > 0.0f) {
+        return;
+    }
     if ((state == PlayerState::ATTACKING && !canCancelAttack()) ||
         state == PlayerState::DASHING || state == PlayerState::HITSTUN) {
         return;
@@ -217,6 +247,9 @@ void Player::moveLeft() {
 }
 
 void Player::moveRight() {
+    if (wallJumpLockTimer > 0.0f && velocity.x < 0.0f) {
+        return;
+    }
     if ((state == PlayerState::ATTACKING && !canCancelAttack()) ||
         state == PlayerState::DASHING || state == PlayerState::HITSTUN) {
         return;
@@ -234,6 +267,11 @@ void Player::jump() {
         state == PlayerState::DASHING || state == PlayerState::HITSTUN) {
         return;
     }
+
+    if (isWallSliding) {
+        wallJump();
+        return;
+    }
     
     if (isGrounded || coyoteTimer > 0.0f) {
         velocity.y = -jumpForce;
@@ -247,6 +285,23 @@ void Player::jump() {
         }
     } else {
         jumpBufferTimer = jumpBufferTime;
+    }
+}
+
+void Player::wallJump() {
+    if (!isWallSliding) {
+        return;
+    }
+
+    velocity.y = -jumpForce * 0.95f;
+    velocity.x = isTouchingLeftWall ? speed * 0.85f : -speed * 0.85f;
+    isWallSliding = false;
+    coyoteTimer = 0.0f;
+    wallJumpLockTimer = wallJumpLockDuration;
+    state = PlayerState::JUMPING;
+
+    if (particles) {
+        particles->spawnJumpEffect(shape.getPosition(), shape.getFillColor());
     }
 }
 

@@ -158,6 +158,12 @@ void Game::update(float deltaTime) {
         }
     }
     
+    // Update wall contact state before physics.
+    player->setTouchingLeftWall(player->getPosition().x <= 55.0f);
+    player->setTouchingRightWall(player->getPosition().x >= ARENA_WIDTH - 55.0f);
+    enemy->setTouchingLeftWall(enemy->getPosition().x <= 55.0f);
+    enemy->setTouchingRightWall(enemy->getPosition().x >= ARENA_WIDTH - 55.0f);
+
     // Update players
     player->update(deltaTime);
     enemy->update(deltaTime);
