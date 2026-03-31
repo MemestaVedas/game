@@ -41,6 +41,17 @@ void Player::updateTimers(float deltaTime) {
         attackTimer -= deltaTime;
         if (attackTimer <= 0.0f) {
             state = PlayerState::IDLE;
+            currentAttackType = AttackType::NONE;
+            attackDamage = 10;
+        }
+    }
+
+    // Combo timer
+    if (comboTimer > 0.0f) {
+        comboTimer -= deltaTime;
+        if (comboTimer <= 0.0f) {
+            comboCount = 0;
+            canCombo = false;
         }
     }
     
@@ -193,10 +204,66 @@ void Player::dash() {
 
 void Player::attack() {
     if (state == PlayerState::ATTACKING || state == PlayerState::DASHING || state == PlayerState::HITSTUN) return;
+
+    if (attackInputY > 0) {
+        attackUp();
+        return;
+    }
+
+    if (attackInputY < 0) {
+        attackDown();
+        return;
+    }
+
+    // Build a simple 3-hit combo chain when attacks are timed within combo window.
+    if (comboTimer > 0.0f && comboCount > 0) {
+        comboCount = (comboCount % 3) + 1;
+    } else {
+        comboCount = 1;
+    }
+
+    currentAttackType = AttackType::NORMAL;
+    attackDuration = 0.2f + (comboCount * 0.03f);
+    attackDamage = 8 + (comboCount * 3);
+    comboTimer = comboWindow;
+    canCombo = true;
+    attackHitLanded = false;
     
     state = PlayerState::ATTACKING;
     attackTimer = attackDuration;
     velocity.x = 0.0f;  // Stop moving while attacking
+}
+
+void Player::attackUp() {
+    if (state == PlayerState::ATTACKING || state == PlayerState::DASHING || state == PlayerState::HITSTUN) return;
+
+    currentAttackType = AttackType::UP_SLASH;
+    attackDuration = 0.24f;
+    attackDamage = 11;
+    comboTimer = comboWindow * 0.75f;
+    attackHitLanded = false;
+
+    state = PlayerState::ATTACKING;
+    attackTimer = attackDuration;
+    velocity.x *= 0.3f;
+}
+
+void Player::attackDown() {
+    if (state == PlayerState::ATTACKING || state == PlayerState::DASHING || state == PlayerState::HITSTUN) return;
+
+    currentAttackType = AttackType::DOWN_SLASH;
+    attackDuration = 0.24f;
+    attackDamage = 12;
+    comboTimer = comboWindow * 0.75f;
+    attackHitLanded = false;
+
+    state = PlayerState::ATTACKING;
+    attackTimer = attackDuration;
+    // Down slash feels better with slight downward commitment in air.
+    if (!isGrounded) {
+        velocity.y = std::max(velocity.y, 180.0f);
+    }
+    velocity.x *= 0.3f;
 }
 
 void Player::takeDamage(int damage) {
@@ -228,13 +295,48 @@ sf::FloatRect Player::getAttackHitbox() const {
     if (state != PlayerState::ATTACKING) {
         return sf::FloatRect(0, 0, 0, 0);  // No hitbox when not attacking
     }
-    return attackVisual.getGlobalBounds();
+
+    const sf::Vector2f pos = shape.getPosition();
+
+    if (currentAttackType == AttackType::UP_SLASH) {
+        return sf::FloatRect(pos.x - 24.0f, pos.y - 100.0f, 48.0f, 62.0f);
+    }
+
+    if (currentAttackType == AttackType::DOWN_SLASH) {
+        return sf::FloatRect(pos.x - 24.0f, pos.y - 12.0f, 48.0f, 58.0f);
+    }
+
+    float width = 64.0f + (comboCount * 8.0f);
+    float height = 34.0f;
+    float y = pos.y - 44.0f;
+    float x = (facing == FacingDirection::RIGHT) ? pos.x + 10.0f : pos.x - (10.0f + width);
+    return sf::FloatRect(x, y, width, height);
+}
+
+bool Player::consumeAttackLanded() {
+    if (attackHitLanded) {
+        return true;
+    }
+    attackHitLanded = true;
+    return false;
 }
 
 void Player::draw(sf::RenderTarget& target, sf::RenderStates states) const {
     // Draw attack visual if attacking
     if (state == PlayerState::ATTACKING) {
-        target.draw(attackVisual, states);
+        sf::RectangleShape debugAttack;
+        sf::FloatRect atk = getAttackHitbox();
+        debugAttack.setPosition(atk.left, atk.top);
+        debugAttack.setSize(sf::Vector2f(atk.width, atk.height));
+
+        if (currentAttackType == AttackType::UP_SLASH) {
+            debugAttack.setFillColor(sf::Color(120, 210, 255, 130));
+        } else if (currentAttackType == AttackType::DOWN_SLASH) {
+            debugAttack.setFillColor(sf::Color(255, 180, 120, 130));
+        } else {
+            debugAttack.setFillColor(sf::Color(255, 255, 255, 120));
+        }
+        target.draw(debugAttack, states);
     }
     
     // Draw player

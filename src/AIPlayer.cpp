@@ -43,6 +43,14 @@ void AIPlayer::handleInput() {
         attack();
         wantsToAttack = false;  // Reset after attack
     }
+    if (wantsToAttackUp) {
+        attackUp();
+        wantsToAttackUp = false;
+    }
+    if (wantsToAttackDown) {
+        attackDown();
+        wantsToAttackDown = false;
+    }
     if (wantsToDash) {
         dash();
         wantsToDash = false;  // Reset after dash
@@ -62,6 +70,8 @@ void AIPlayer::makeDecision() {
     wantsToJump = false;
     wantsToAttack = false;
     wantsToDash = false;
+    wantsToAttackUp = false;
+    wantsToAttackDown = false;
     
     // If in hitstun, don't make new decisions
     if (state == PlayerState::HITSTUN) return;
@@ -92,7 +102,14 @@ void AIPlayer::makeDecision() {
         
         // Attack if not on cooldown
         if (state != PlayerState::ATTACKING) {
-            wantsToAttack = true;
+            float dy = targetPos.y - myPos.y;
+            if (dy < -40.0f) {
+                wantsToAttackUp = true;
+            } else if (dy > 40.0f && !isGrounded) {
+                wantsToAttackDown = true;
+            } else {
+                wantsToAttack = true;
+            }
         }
         return;
     }

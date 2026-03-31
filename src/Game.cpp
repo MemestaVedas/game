@@ -165,7 +165,9 @@ void Game::checkCombat() {
         sf::FloatRect enemyBox = enemy->getHitbox();
         
         if (attackBox.intersects(enemyBox) && !enemy->isInvulnerable()) {
-            static_cast<Player*>(enemy.get())->takeDamage(10);
+            if (!player->consumeAttackLanded()) {
+                static_cast<Player*>(enemy.get())->takeDamage(player->getAttackDamage());
+            }
             // Screen shake on hit
             screenShakeTimer = 0.15f;
             screenShakeIntensity = 5.0f;
@@ -178,7 +180,9 @@ void Game::checkCombat() {
         sf::FloatRect playerBox = player->getHitbox();
         
         if (attackBox.intersects(playerBox) && !player->isInvulnerable()) {
-            static_cast<Player*>(player.get())->takeDamage(10);
+            if (!enemy->consumeAttackLanded()) {
+                static_cast<Player*>(player.get())->takeDamage(enemy->getAttackDamage());
+            }
             // Screen shake on hit
             screenShakeTimer = 0.15f;
             screenShakeIntensity = 5.0f;
@@ -308,7 +312,7 @@ void Game::drawUI() {
     controlsText.setFont(font);
     controlsText.setCharacterSize(16);
     controlsText.setFillColor(sf::Color(200, 200, 200));
-    controlsText.setString("A/D: Move | Space: Jump | Shift: Dash | LMB: Attack | ESC: Quit | R: Restart");
+    controlsText.setString("A/D: Move | Space: Jump | Shift: Dash | W/S + LMB: Up/Down Slash | J: Attack | ESC: Quit | R: Restart");
     controlsText.setPosition(20, ARENA_HEIGHT - 35);
     window.draw(controlsText);
     

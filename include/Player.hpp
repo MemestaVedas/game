@@ -47,6 +47,7 @@ public:
     FacingDirection getFacing() const { return facing; }
     PlayerState getState() const { return state; }
     AttackType getAttackType() const { return currentAttackType; }
+    int getAttackDamage() const { return attackDamage; }
     int getComboCount() const { return comboCount; }
     int getJumpsRemaining() const { return jumpsRemaining; }
     bool isAttacking() const { return state == PlayerState::ATTACKING; }
@@ -65,6 +66,8 @@ public:
     void setTouchingLeftWall(bool v) { isTouchingLeftWall = v; }
     void setTouchingRightWall(bool v) { isTouchingRightWall = v; }
     void setPlatforms(std::vector<sf::FloatRect>* p) { platformRects = p; }
+    void setAttackInputDirection(int yDir) { attackInputY = yDir; }
+    bool consumeAttackLanded();
     
     // Hitstop support
     void applyPogoBounce();
@@ -114,6 +117,8 @@ protected:
     int health = 100;
     int attackDamage = 10;
     AttackType currentAttackType = AttackType::NONE;
+    int attackInputY = 0;
+    bool attackHitLanded = false;
     
     // Combo system
     int comboCount = 0;
