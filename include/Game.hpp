@@ -73,6 +73,10 @@ private:
     sf::RectangleShape groundDetail;
     sf::RectangleShape leftWall;
     sf::RectangleShape rightWall;
+    sf::RectangleShape skyGradientTop;
+    sf::RectangleShape skyGradientBottom;
+    std::vector<sf::CircleShape> backgroundStars;
+    float ambienceTimer = 0.0f;
     
     std::vector<Platform> platforms;
     std::vector<sf::FloatRect> platformRects;

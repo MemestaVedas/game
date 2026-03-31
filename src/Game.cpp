@@ -28,6 +28,24 @@ Game::Game()
     rightWall.setSize(sf::Vector2f(50.0f, ARENA_HEIGHT));
     rightWall.setFillColor(sf::Color(25, 25, 30));
     rightWall.setPosition(ARENA_WIDTH, 0);
+
+    skyGradientTop.setSize(sf::Vector2f(ARENA_WIDTH, ARENA_HEIGHT * 0.6f));
+    skyGradientTop.setFillColor(sf::Color(16, 20, 34));
+    skyGradientTop.setPosition(0.0f, 0.0f);
+
+    skyGradientBottom.setSize(sf::Vector2f(ARENA_WIDTH, ARENA_HEIGHT * 0.45f));
+    skyGradientBottom.setFillColor(sf::Color(20, 24, 40, 220));
+    skyGradientBottom.setPosition(0.0f, ARENA_HEIGHT * 0.35f);
+
+    for (int i = 0; i < 90; ++i) {
+        sf::CircleShape star;
+        float radius = 1.0f + static_cast<float>(rand() % 3);
+        star.setRadius(radius);
+        star.setFillColor(sf::Color(180, 190, 230, static_cast<sf::Uint8>(60 + (rand() % 130))));
+        star.setPosition(static_cast<float>(rand() % static_cast<int>(ARENA_WIDTH)),
+                         static_cast<float>(rand() % static_cast<int>(ARENA_HEIGHT - 120)));
+        backgroundStars.push_back(star);
+    }
     
     // Store original view center for screen shake
     originalViewCenter = gameView.getCenter();
@@ -105,6 +123,16 @@ void Game::processEvents() {
 }
 
 void Game::update(float deltaTime) {
+    ambienceTimer += deltaTime;
+
+    for (size_t i = 0; i < backgroundStars.size(); ++i) {
+        sf::Color c = backgroundStars[i].getFillColor();
+        float phase = ambienceTimer * 1.3f + static_cast<float>(i) * 0.21f;
+        float alpha = 55.0f + 90.0f * (0.5f + 0.5f * std::sin(phase));
+        c.a = static_cast<sf::Uint8>(std::max(35.0f, std::min(170.0f, alpha)));
+        backgroundStars[i].setFillColor(c);
+    }
+
     // Update particles
     particleSystem.update(deltaTime);
     
@@ -217,7 +245,13 @@ void Game::resetGame() {
 }
 
 void Game::render() {
-    window.clear(sf::Color(15, 15, 25));
+    window.clear(sf::Color(10, 12, 20));
+    window.draw(skyGradientTop);
+    window.draw(skyGradientBottom);
+
+    for (const auto& star : backgroundStars) {
+        window.draw(star);
+    }
     
     // Draw arena
     window.draw(ground);
